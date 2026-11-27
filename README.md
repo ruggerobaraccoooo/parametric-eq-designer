@@ -1,12 +1,25 @@
 # Parametric EQ Designer
 
-Design parametric EQ curves by hand, by drawing, from a screenshot, or by matching audio, then export them to
-FabFilter Pro-Q, Equalizer APO or DSP biquads, or use them directly as a **VST3 / AU plugin**.
+**Design an EQ curve any way you like, then take it anywhere.** Add bands by hand, draw the curve you want, trace it
+from a screenshot, or match your track to a reference. The tool fits real parametric filters to it and exports them for
+FabFilter Pro-Q, Equalizer APO or DSP code, or you run it directly on a track as a **VST3 / AU plugin**.
 
 - **Use it in your browser:** https://ruggerobaraccoooo.github.io/parametric-eq-designer/
 - **Download the plugins (macOS, VST3 + AU + standalone app):** [latest release](https://github.com/ruggerobaraccoooo/parametric-eq-designer/releases/latest)
 
 Free and open source (AGPL-3.0). Everything runs locally: nothing is uploaded.
+
+![Classic mode: five bands on the graph, the filter table and a Pro-Q 4 preset ready to export](screenshots/classic.jpg)
+
+## Screenshots
+
+| Draw a curve, get the filters | Match a reference on Mid/Side |
+| --- | --- |
+| ![Draw mode in light theme: a drawn target fitted with 8 filters, 0.08 dB RMS error](screenshots/draw.jpg) | ![Audio mode: a track matched to a reference on Mid and Side, with the two spectra and 5 + 5 fitted filters](screenshots/audio-match.jpg) |
+
+| The plugin: capture another track as the reference | On a phone |
+| --- | --- |
+| ![Plugin interface: this track and a reference track captured from the DAW, Listen Original / With EQ and Stereo / Mid / Side / Left / Right, Auto gain](screenshots/plugin.jpg) | <img src="screenshots/phone.jpg" alt="The browser version on a phone" width="260"> |
 
 ## What it does
 
@@ -61,6 +74,7 @@ The plugins are copied to your user plug-in folders after building. The browser 
 - `node Tools/coeftest/compare.js build/PeqCoefTest_artefacts/Release/PeqCoefTest`: the C++ filters against the web tool's
 - `build/PeqProcessTest_artefacts/Release/PeqProcessTest`: routing, output gain, listening, state, capture
 - `scripts/make-webtest.sh`: the plugin interface with a fake plugin backend, for testing in a browser
+- `node scripts/screenshots.mjs`: re-takes the README screenshots with headless Chrome (run `make-webtest.sh` first)
 
 ## License
 
