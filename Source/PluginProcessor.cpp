@@ -226,6 +226,11 @@ void PeqProcessor::processChain (int place, float* x, int n, int ch)
             z2 = k.b2 * in - k.a2 * y;
             x[i] = (float) y;
         }
+        if (! (std::isfinite (z1) && std::isfinite (z2)))   // a NaN / inf from the host must not lock the filter up
+        {
+            z1 = z2 = 0;
+            for (int i = 0; i < n; ++i) if (! std::isfinite (x[i])) x[i] = 0.0f;
+        }
         st[2 * s] = z1; st[2 * s + 1] = z2;
     }
 }

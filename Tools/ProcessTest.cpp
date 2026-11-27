@@ -57,7 +57,10 @@ int main()
         {"type":"PK","f":3000,"g":-8,"q":2,"slope":48,"place":"R","on":true},
         {"type":"PK","f":500,"g":12,"q":1,"slope":12,"place":"ST","on":false}]})";
     p.setDspJson (json);
-    p.processBlock (*std::make_unique<juce::AudioBuffer<float>> (2, 512), *std::make_unique<juce::MidiBuffer>());   // picks up the network
+    {
+        juce::AudioBuffer<float> warm (2, 512); warm.clear(); juce::MidiBuffer m;   // a new AudioBuffer is not zeroed
+        p.processBlock (warm, m);   // picks up the network
+    }
 
     double oL, oR;
     // Mid-only input (L = R): passes ST, Mid, then L / R
@@ -119,6 +122,24 @@ int main()
         for (auto [ok, what] : { std::pair { orig, "Original = untouched input" }, { side, "listen Side" }, { mid, "listen Mid" },
                                  { left, "listen Left only" }, { right, "listen Right only" }, { back, "back to With EQ (EQ + gain)" } })
         { if (! ok) fails++; std::printf ("%-46s %s\n", what, ok ? "ok" : "FAIL"); }
+    }
+    // a NaN from the host: the filters recover on the next block instead of staying broken
+    {
+        PeqProcessor a;
+        a.setPlayConfigDetails (2, 2, fs, 256); a.prepareToPlay (fs, 256);
+        a.setDspJson (R"({"pre":0,"bands":[{"type":"PK","f":1000,"g":6,"q":1,"slope":24,"place":"M","on":true},{"type":"LS","f":100,"g":3,"q":0.7,"slope":12,"place":"ST","on":true}]})");
+        juce::AudioBuffer<float> b (2, 256); juce::MidiBuffer m;
+        b.clear(); a.processBlock (b, m);
+        b.clear(); b.setSample (0, 10, std::numeric_limits<float>::quiet_NaN()); a.processBlock (b, m);
+        bool ok = true;
+        for (int k = 0; k < 4; ++k)
+        {
+            for (int i = 0; i < 256; ++i) { b.setSample (0, i, 0.1f); b.setSample (1, i, 0.1f); }
+            a.processBlock (b, m);
+        }
+        for (int c = 0; c < 2; ++c) for (int i = 0; i < 256; ++i) ok = ok && std::isfinite (b.getSample (c, i));
+        if (! ok) fails++;
+        std::printf ("%-46s %s\n", "recovers after a NaN input", ok ? "ok" : "FAIL");
     }
     // capture: instance A records its own input, instance B (another track) is the reference
     {
