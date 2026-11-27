@@ -133,9 +133,10 @@ void PeqEditor::nextSave()
     if (saves.empty()) { chooser.reset(); return; }
     const auto& s = saves.front();
     chooser = std::make_unique<juce::FileChooser> ("Save " + s.name, lastDir.getChildFile (juce::File::createLegalFileName (s.name)));
+    juce::Component::SafePointer<PeqEditor> safe (this);   // made out here: MSVC reads `this` inside the nested lambda differently
     chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
                               | juce::FileBrowserComponent::warnAboutOverwriting,
-                          [this] (const juce::FileChooser& fc) {
+                          [this, safe] (const juce::FileChooser& fc) {
                               auto f = fc.getResult();
                               if (f != juce::File() && ! saves.empty())
                               {
@@ -143,6 +144,6 @@ void PeqEditor::nextSave()
                                   lastDir = f.getParentDirectory();
                               }
                               if (! saves.empty()) saves.pop_front();
-                              juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<PeqEditor> (this)] { if (safe) safe->nextSave(); });
+                              juce::MessageManager::callAsync ([safe] { if (safe) safe->nextSave(); });
                           });
 }

@@ -20,11 +20,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS,   os: macos-14,     test: build/PeqProcessTest_artefacts/Release/PeqProcessTest,     coef: build/PeqCoefTest_artefacts/Release/PeqCoefTest }
+          - { name: macOS,   os: macos-latest, test: build/PeqProcessTest_artefacts/Release/PeqProcessTest,     coef: build/PeqCoefTest_artefacts/Release/PeqCoefTest }
           - { name: Windows, os: windows-2022, test: build/PeqProcessTest_artefacts/Release/PeqProcessTest.exe, coef: build/PeqCoefTest_artefacts/Release/PeqCoefTest.exe }
           - { name: Linux,   os: ubuntu-22.04, test: build/PeqProcessTest_artefacts/Release/PeqProcessTest,     coef: build/PeqCoefTest_artefacts/Release/PeqCoefTest }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Linux packages
         if: runner.os == 'Linux'
@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: ./scripts/package.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Parametric-EQ-Designer-${{ matrix.name }}
           path: |
@@ -77,7 +77,7 @@ jobs:
     needs: build
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: packages
           merge-multiple: true

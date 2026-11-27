@@ -5,7 +5,7 @@ from a screenshot, or match your track to a reference. The tool fits real parame
 FabFilter Pro-Q, Equalizer APO or DSP code, or you run it directly on a track as a **VST3 / AU plugin**.
 
 - **Use it in your browser:** https://ruggerobaraccoooo.github.io/parametric-eq-designer/
-- **Download the plugins (macOS, VST3 + AU + standalone app):** [latest release](https://github.com/ruggerobaraccoooo/parametric-eq-designer/releases/latest)
+- **Download the plugins:** [latest release](https://github.com/ruggerobaraccoooo/parametric-eq-designer/releases/latest): macOS (VST3 + AU), Windows (VST3) and Linux (VST3), each with a standalone app
 
 Free and open source (AGPL-3.0). Everything runs locally: nothing is uploaded.
 
@@ -51,23 +51,44 @@ The plugin window is the same interface, and the EQ runs on your track with exac
   The reference track can be muted (the plugin records it before the mute), except in DAWs that stop processing muted tracks.
 - **Listen**: Original / With EQ and Stereo / Mid / Side / Left / Right, while you compare.
 
-### Install (macOS 11 or later, Apple silicon and Intel)
+### Install
 
-1. Download `Parametric-EQ-Designer-macOS.zip` from the [latest release](https://github.com/ruggerobaraccoooo/parametric-eq-designer/releases/latest) and unzip it.
-2. Right-click **Install.command** → **Open** (confirm once). It copies the VST3 and AU into your user plug-in folders and
-   clears the download flag. Or do it by hand:
+Download the package for your system from the [latest release](https://github.com/ruggerobaraccoooo/parametric-eq-designer/releases/latest).
+
+**macOS 11 or later** (Apple silicon and Intel): `Parametric-EQ-Designer-macOS.zip`, with VST3, AU and a standalone app
+
+1. Unzip, then right-click **Install.command** → **Open** (confirm once). It copies the VST3 and AU into your user plug-in
+   folders and clears the download flag. Or do it by hand:
    - `Parametric EQ Designer.vst3` → `~/Library/Audio/Plug-Ins/VST3/`
    - `Parametric EQ Designer.component` → `~/Library/Audio/Plug-Ins/Components/`
    - then in Terminal: `xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Parametric EQ Designer.vst3" ~/Library/Audio/Plug-Ins/Components/"Parametric EQ Designer.component"`
-3. Rescan plug-ins in your DAW (in Logic, the AU appears under *RB → Parametric EQ Designer*).
+2. Rescan plug-ins in your DAW (in Logic, the AU appears under *RB → Parametric EQ Designer*).
 
-The builds are not notarised by Apple (no paid developer account), which is why macOS needs the download flag cleared.
+The macOS builds are not notarised by Apple (no paid developer account), which is why the download flag has to be cleared.
 The standalone app works the same way (right-click → Open the first time).
+
+**Windows 10 / 11** (64-bit): `Parametric-EQ-Designer-Windows.zip`, with VST3 and a standalone `.exe`
+
+1. Unzip, then double-click **Install.bat** (it asks for administrator rights once). It copies the VST3 to
+   `C:\Program Files\Common Files\VST3`; you can also copy `Parametric EQ Designer.vst3` there yourself.
+2. Rescan plug-ins in your DAW.
+
+The window uses Microsoft Edge WebView2, which is part of Windows 10 and 11. The app isn't code-signed, so Windows may show
+a SmartScreen notice the first time you start the standalone `.exe` (More info → Run anyway).
+
+**Linux** (x86_64, glibc 2.35+, e.g. Ubuntu 22.04 or newer): `Parametric-EQ-Designer-Linux.tar.gz`, with VST3 and a standalone app
+
+1. Extract, then run `./install.sh` (copies the VST3 to `~/.vst3`).
+2. The plugin window needs **WebKitGTK** (Debian/Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`, Fedora: `webkit2gtk4.1`,
+   Arch: `webkit2gtk-4.1`); the installer tells you if it's missing.
+3. Rescan plug-ins in your DAW (REAPER, Bitwig, Ardour…).
 
 ## Build from source
 
-Needs CMake 3.22+ and the Xcode command line tools. JUCE 8.0.4 is downloaded automatically
-(or pass `-DJUCE_DIR=/path/to/JUCE`).
+Needs CMake 3.22+ and a C++17 compiler (Xcode command line tools, Visual Studio 2022, or GCC/Clang). JUCE 8.0.4 is
+downloaded automatically (or pass `-DJUCE_DIR=/path/to/JUCE`). On Windows, also pass
+`-DJUCE_WEBVIEW2_PACKAGE_LOCATION=<folder>` with the `Microsoft.Web.WebView2` NuGet package in it; on Linux, install the
+packages listed in `.github/workflows/build.yml`.
 
 ```bash
 cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
@@ -75,7 +96,8 @@ cmake --build build -j8
 ```
 
 The plugins are copied to your user plug-in folders after building. The browser version is plain HTML/CSS/JS in
-`docs/` (no build step); the plugin bundles those same files plus `web/bridge.js`. `scripts/package.sh` makes the release zip.
+`docs/` (no build step); the plugin bundles those same files plus `web/bridge.js`. `scripts/package.sh` makes the release
+package for the current system. GitHub Actions builds and tests all three on every push, and publishes them when a `v*` tag is pushed.
 
 ### Tests
 
