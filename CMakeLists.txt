@@ -1,8 +1,18 @@
 cmake_minimum_required(VERSION 3.22)
 project(ParametricEQDesigner VERSION 1.0.0)
 
-set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
-set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "" FORCE)
+if(APPLE)
+    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "" FORCE)
+endif()
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")   # no VC++ runtime install needed
+endif()
+option(PEQ_COPY_PLUGINS "Copy the plugins to the user plug-in folders after building" ON)
+set(PEQ_FORMATS VST3 Standalone)
+if(APPLE)
+    list(APPEND PEQ_FORMATS AU)   # Audio Units only exist on macOS
+endif()
 
 # JUCE 8: a local checkout (-DJUCE_DIR=...) or downloaded at configure time
 set(JUCE_DIR "" CACHE PATH "Path to a JUCE 8 checkout (empty = download JUCE 8.0.4)")
@@ -28,14 +38,16 @@ juce_add_plugin(ParametricEQDesigner
     BUNDLE_ID "com.rb.parametriceqdesigner"
     PLUGIN_MANUFACTURER_CODE Rbau
     PLUGIN_CODE Peqd
-    FORMATS VST3 AU Standalone
+    FORMATS ${PEQ_FORMATS}
     PRODUCT_NAME "Parametric EQ Designer"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
     AU_MAIN_TYPE kAudioUnitType_Effect
     VST3_CATEGORIES Fx EQ
-    COPY_PLUGIN_AFTER_BUILD TRUE)
+    NEEDS_WEB_BROWSER TRUE        # Linux: WebKitGTK
+    NEEDS_WEBVIEW2 TRUE           # Windows: WebView2, linked statically
+    COPY_PLUGIN_AFTER_BUILD ${PEQ_COPY_PLUGINS})
 
 juce_generate_juce_header(ParametricEQDesigner)
 target_sources(ParametricEQDesigner PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
@@ -44,7 +56,8 @@ target_compile_definitions(ParametricEQDesigner PUBLIC
     JUCE_WEB_BROWSER=1
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
-    JUCE_DISPLAY_SPLASH_SCREEN=0)
+    JUCE_DISPLAY_SPLASH_SCREEN=0
+    JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1)
 target_link_libraries(ParametricEQDesigner
     PRIVATE PeqWeb juce::juce_audio_utils juce::juce_gui_extra
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
@@ -57,8 +70,8 @@ target_compile_definitions(PeqCoefTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=
 target_link_libraries(PeqCoefTest PRIVATE juce::juce_core juce::juce_recommended_config_flags)
 
 # test tool: runs the real processor on sine tests (routing, preamp, live changes, state)
-juce_add_console_app(PeqProcessTest PRODUCT_NAME "PeqProcessTest")
+juce_add_console_app(PeqProcessTest PRODUCT_NAME "PeqProcessTest" NEEDS_WEB_BROWSER TRUE NEEDS_WEBVIEW2 TRUE)
 juce_generate_juce_header(PeqProcessTest)
 target_sources(PeqProcessTest PRIVATE Tools/ProcessTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
-target_compile_definitions(PeqProcessTest PRIVATE JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JucePlugin_Name="Parametric EQ Designer")
+target_compile_definitions(PeqProcessTest PRIVATE JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1 JucePlugin_Name="Parametric EQ Designer")
 target_link_libraries(PeqProcessTest PRIVATE PeqWeb juce::juce_audio_utils juce::juce_gui_extra juce::juce_recommended_config_flags)

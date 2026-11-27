@@ -14,7 +14,7 @@ static double measure (PeqProcessor& p, double fs, double hz, double inL, double
     {
         for (int i = 0; i < block; ++i)
         {
-            const double s = std::sin (2 * M_PI * hz * (pos + i) / fs);
+            const double s = std::sin (2 * peq::PI * hz * (pos + i) / fs);
             buf.setSample (0, i, (float) (inL * s)); buf.setSample (1, i, (float) (inR * s));
         }
         p.processBlock (buf, midi);

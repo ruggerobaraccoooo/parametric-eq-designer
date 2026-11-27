@@ -1,0 +1,15 @@
+Parametric EQ Designer - VST3 plugin and standalone app for Windows 10 / 11 (64-bit)
+
+Install: double-click Install.bat (it asks for administrator rights once).
+It copies 'Parametric EQ Designer.vst3' to C:\Program Files\Common Files\VST3.
+Or copy that folder there yourself. Then rescan plug-ins in your DAW.
+
+Standalone app: 'Parametric EQ Designer.exe'. Windows may show a SmartScreen notice the first time
+(More info > Run anyway): the app is free and not code-signed.
+
+The interface uses Microsoft Edge WebView2, which is part of Windows 10 and 11.
+
+Browser version, source code and help:
+https://github.com/ruggerobaraccoooo/parametric-eq-designer
+
+Free and open source (AGPL-3.0).

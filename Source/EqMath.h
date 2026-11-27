@@ -9,6 +9,8 @@
 
 namespace peq
 {
+constexpr double PI = 3.14159265358979323846, SQRT1_2 = 0.70710678118654752440;
+
 enum Type { PK, LS, HS, HP, LP, NO, BP, NUM_TYPES };
 enum Place { ST, PL, PR, PM, PS, NUM_PLACES };   // Stereo, Left, Right, Mid, Side
 
@@ -58,7 +60,7 @@ inline int slopeOf (const Band& b)
 inline Coef coeffs (int type, double f, double g, double q, double fs)
 {
     f = clampd (f, 1, fs * 0.4999);
-    const double w0 = 2 * M_PI * f / fs, cw = std::cos (w0), sw = std::sin (w0);
+    const double w0 = 2 * PI * f / fs, cw = std::cos (w0), sw = std::sin (w0);
     const double alpha = sw / (2 * q), A = std::pow (10.0, g / 40);
     double b0, b1, b2, a0, a1, a2;
     switch (type)
@@ -85,7 +87,7 @@ inline Coef coeffs (int type, double f, double g, double q, double fs)
 
 inline Coef firstOrder (int type, double f, double fs)
 {
-    const double K = std::tan (M_PI * clampd (f, 1, fs * 0.4999) / fs), a1 = (K - 1) / (K + 1);
+    const double K = std::tan (PI * clampd (f, 1, fs * 0.4999) / fs), a1 = (K - 1) / (K + 1);
     if (type == LP) return { K / (K + 1), K / (K + 1), 0, a1, 0 };
     return { 1 / (K + 1), -1 / (K + 1), 0, a1, 0 };
 }
@@ -96,7 +98,7 @@ inline std::vector<double> butterQs (int n)
     const int pairs = n / 2;
     for (int k = 1; k <= pairs; ++k)
     {
-        const double th = (n % 2) ? (k * M_PI) / n : ((2 * k - 1) * M_PI) / (2 * n);
+        const double th = (n % 2) ? (k * PI) / n : ((2 * k - 1) * PI) / (2 * n);
         qs.push_back (1 / (2 * std::cos (th)));
     }
     std::sort (qs.begin(), qs.end());
@@ -105,7 +107,7 @@ inline std::vector<double> butterQs (int n)
 
 inline Coef firstOrderShelf (int type, double f, double g, double fs)
 {
-    const double K = std::tan (M_PI * clampd (f, 1, fs * 0.4999) / fs), A = std::pow (10.0, g / 20), r = std::sqrt (A);
+    const double K = std::tan (PI * clampd (f, 1, fs * 0.4999) / fs), A = std::pow (10.0, g / 20), r = std::sqrt (A);
     double b0, b1, a0, a1;
     if (type == LS) { b0 = 1 + r * K; b1 = -1 + r * K; a0 = 1 + K / r; a1 = -1 + K / r; }
     else            { b0 = A + r * K; b1 = -A + r * K; a0 = 1 + r * K; a1 = -1 + r * K; }
@@ -125,7 +127,7 @@ inline std::vector<Spec> sectionSpecs (const Band& fl)
         const int n = slope / 6;
         auto qs = butterQs (n);
         const bool shelf = t == LS || t == HS;
-        qs.back() *= fl.q / M_SQRT1_2;
+        qs.back() *= fl.q / SQRT1_2;
         for (double q : qs) out.push_back ({ t, fl.f, shelf ? (g * 2) / n : 0, q, 2 });
         if (n % 2) out.push_back ({ t, fl.f, shelf ? g / n : 0, 0, 1 });
         return out;
@@ -142,7 +144,7 @@ inline std::vector<Coef> bellSections (const Band& fl, double fs)
 {
     using C = std::complex<double>;
     const int n = slopeOf (fl) / 12;
-    const double B = fl.q, K = std::tan (M_PI * clampd (fl.f, 1, fs * 0.4999) / fs);
+    const double B = fl.q, K = std::tan (PI * clampd (fl.f, 1, fs * 0.4999) / fs);
     auto sqrtc = [] (C a) {
         const double r = std::hypot (a.real(), a.imag());
         const double im = std::sqrt (std::max (0.0, (r - a.real()) / 2));
@@ -218,7 +220,7 @@ inline std::vector<Coef> filterSections (const Band& fl, double fs)
 // magnitude in dB of a section list at frequency hz (tests)
 inline double magDb (const std::vector<Coef>& secs, double hz, double fs)
 {
-    const double w = 2 * M_PI * hz / fs;
+    const double w = 2 * PI * hz / fs;
     const std::complex<double> z1 = std::polar (1.0, -w), z2 = z1 * z1;
     double db = 0;
     for (auto& c : secs)

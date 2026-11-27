@@ -13,6 +13,11 @@ PeqEditor::PeqEditor (PeqProcessor& p) : AudioProcessorEditor (&p), proc (p)
     lastDir = juce::File::getSpecialLocation (juce::File::userDesktopDirectory);
 
     auto opts = juce::WebBrowserComponent::Options{}
+        .withBackend (juce::WebBrowserComponent::Options::Backend::webview2)   // Windows: Edge WebView2 (ignored elsewhere)
+        .withWinWebView2Options (juce::WebBrowserComponent::Options::WinWebView2{}
+                                     .withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("ParametricEQDesigner"))
+                                     .withStatusBarDisabled()
+                                     .withBackgroundColour (juce::Colour (0xff0d0f12)))
         .withNativeIntegrationEnabled()
         .withKeepPageLoadedWhenBrowserIsHidden()
         .withResourceProvider ([this] (const juce::String& url) { return getResource (url); })
