@@ -13,13 +13,21 @@ Free and open source (AGPL-3.0). Everything runs locally: nothing is uploaded.
 
 ## Screenshots
 
-| Draw a curve, get the filters | Match a reference on Mid/Side |
-| --- | --- |
-| ![Draw mode in light theme: a drawn target fitted with 8 filters, 0.08 dB RMS error](screenshots/draw.jpg) | ![Audio mode: a track matched to a reference on Mid and Side, with the two spectra and 5 + 5 fitted filters](screenshots/audio-match.jpg) |
+**Draw a curve, get the filters.** A drawn target fitted with 8 filters (0.08 dB RMS error), light theme.
 
-| The plugin: capture another track as the reference | On a phone |
-| --- | --- |
-| ![Plugin interface: this track and a reference track captured from the DAW, Listen Original / With EQ and Stereo / Mid / Side / Left / Right, Auto gain](screenshots/plugin.jpg) | <img src="screenshots/phone.jpg" alt="The browser version on a phone" width="260"> |
+![Draw mode in light theme: a drawn target fitted with 8 filters](screenshots/draw.jpg)
+
+**Match a reference on Mid/Side.** Your track and a reference compared on Mid and Side, with 5 + 5 fitted filters.
+
+![Audio mode: a track matched to a reference on Mid and Side, with the two spectra and the fitted filters](screenshots/audio-match.jpg)
+
+**The plugin.** Capture another track in the DAW as the reference, then listen Original / With EQ and Stereo / Mid / Side / Left / Right. Output on Auto gain.
+
+![Plugin interface: this track and a reference track captured from the DAW, the Listen controls and Auto gain](screenshots/plugin.jpg)
+
+**On a phone.** The browser version works on phones too.
+
+<p align="center"><img src="screenshots/phone.jpg" alt="The browser version on a phone" width="320"></p>
 
 ## What it does
 
