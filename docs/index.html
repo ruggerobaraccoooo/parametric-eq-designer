@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Parametric EQ Designer</title>
+<script>
+  // apply the saved theme (default: dark) before first paint, so there is no flash
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('peq-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = 'dark'; // dark is the default
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2026112714283">
+</head>
+<body>
+<div class="bg-fx" aria-hidden="true">
+  <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><i class="blob b4"></i><i class="blob b5"></i>
+</div>
+<header class="top">
+  <div class="brand"><span class="logo">~</span><span class="brand-text">Parametric EQ Designer</span></div>
+  <nav class="modes" id="modes">
+    <button data-mode="classic" class="active">Classic</button>
+    <button data-mode="draw">Draw</button>
+    <button data-mode="image">Image</button>
+    <button data-mode="audio">Audio</button>
+  </nav>
+  <div class="top-right">
+    <label>Range
+      <select id="range">
+        <option value="6">±6 dB</option><option value="12" selected>±12 dB</option>
+        <option value="18">±18 dB</option><option value="24">±24 dB</option><option value="30">±30 dB</option>
+      </select>
+    </label>
+    <label>Sample rate
+      <select id="fs">
+        <option>44100</option><option selected>48000</option><option>88200</option>
+        <option>96000</option><option>176400</option><option>192000</option>
+      </select>
+    </label>
+    <div class="out-gain" title="Output level: used for the exports (Preamp / Output Level), the WAV download and With EQ playback">
+      <label for="outGain">Output</label>
+      <select id="outGain">
+        <option value="auto">Auto gain</option>
+        <option value="preamp" selected>Preamp (no clipping)</option>
+        <option value="unity">Unity gain</option>
+        <option value="manual">Manual</option>
+      </select>
+      <input type="range" id="outGainSlider" min="-24" max="24" step="0.1" value="0" aria-label="Output gain" title="Drag to set the output gain by hand">
+      <span id="outGainVal" title="Double-click: back to Preamp (no clipping)">0.0 dB</span>
+    </div>
+    <div class="top-actions">
+      <button class="panel-toggle" id="panelToggle" type="button" aria-controls="sidePanels" aria-expanded="true" title="Hide filters &amp; export (\)">
+        <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true">
+          <rect x="0.75" y="0.75" width="16.5" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <rect class="pt-pane" x="10.5" y="0.75" width="6.75" height="12.5" rx="1.5" fill="currentColor"/>
+          <path d="M10.5 1v12" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        <span class="pt-label">Filters &amp; export</span>
+      </button>
+      <button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode" title="Switch to dark mode">
+        <span class="tt-track">
+        <svg class="tt-sun" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="tt-moon" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span class="tt-knob"></span>
+      </span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="left">
+    <div class="card graph-card">
+      <div class="graph-head">
+        <div id="hint" class="hint"></div>
+        <div id="stats" class="stats"></div>
+      </div>
+      <div class="graph-wrap"><canvas id="graph"></canvas></div>
+      <div class="toolbar">
+        <div class="tb-group" data-show="classic draw image audio">
+          <button id="flattenBtn" class="ghost">Zero all gains</button>
+          <button id="clearBtn" class="ghost">Remove all bands</button>
+        </div>
+        <div class="tb-group" data-show="draw image audio">
+          <button id="smoothBtn" class="ghost">Smooth target</button>
+          <button id="resetTargetBtn" class="ghost">Clear target</button>
+          <label class="check"><input type="checkbox" id="autoFit" checked> Auto-fit after drawing</label>
+        </div>
+        <div class="tb-group right">
+          <label class="check"><input type="checkbox" id="showTarget" checked> Target</label>
+          <label class="check"><input type="checkbox" id="showBands" checked> Bands</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card image-card" id="imageCard" data-show="image">
+      <div class="img-head">
+        <label class="btn primary file">Upload photo / screenshot<input type="file" accept="image/*" id="imgFile"></label>
+        <span class="muted">…or drop / paste an image of an EQ curve</span>
+      </div>
+      <div class="img-stage" id="imgStage">
+        <canvas id="imgCanvas"></canvas>
+        <div class="drop-msg" id="dropMsg">Drop an EQ screenshot or photo here</div>
+      </div>
+      <div class="img-controls">
+        <fieldset>
+          <legend><b>1</b> Calibrate axes</legend>
+          <p class="muted small">Drag the box corners onto the plot area of the image, then type the values at its edges.</p>
+          <div class="grid4">
+            <label>Left Hz <input type="number" id="calFL" value="20"></label>
+            <label>Right Hz <input type="number" id="calFR" value="20000"></label>
+            <label>Top dB <input type="number" id="calDT" value="12"></label>
+            <label>Bottom dB <input type="number" id="calDB" value="-12"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="calLog" checked> Logarithmic frequency axis</label>
+        </fieldset>
+        <fieldset>
+          <legend><b>2</b> Curve colour</legend>
+          <div class="row">
+            <span class="swatch" id="swatch"></span>
+            <button id="pickBtn" class="ghost">Pick from image</button>
+            <button id="autoColorBtn" class="ghost">Auto-detect</button>
+          </div>
+          <label class="slider">Tolerance <input type="range" id="tol" min="10" max="160" value="60"><span id="tolVal">60</span></label>
+        </fieldset>
+        <fieldset>
+          <legend><b>3</b> Extract</legend>
+          <div class="row">
+            <button id="extractBtn" class="primary">Extract curve &amp; fit</button>
+            <label class="check"><input type="checkbox" id="traceMode"> Trace by hand</label>
+          </div>
+          <p class="muted small" id="extractInfo">The extracted target (dashed) and the fitted EQ (magenta) are drawn back over the image so you can check the match.</p>
+        </fieldset>
+      </div>
+    </div>
+    <div class="card audio-card" id="audioCard" data-show="audio">
+      <div class="audio-head">
+        <div class="tabs" id="audioTabs">
+          <button data-sub="match" class="active">Match a reference</button>
+          <button data-sub="pair">Before / after</button>
+        </div>
+        <div class="basis-group"><span class="muted">Match on</span>
+          <div class="tabs" id="audioBasis">
+            <button data-basis="ST" class="active">Stereo</button>
+            <button data-basis="MS">Mid/Side</button>
+            <button data-basis="LR">Left/Right</button>
+          </div>
+        </div>
+        <span class="muted" id="audioSubHint"></span>
+      </div>
+      <div class="audio-slots">
+        <label class="slot" id="slotA" data-slot="a">
+          <input type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aif,.aiff">
+          <span class="slot-step">A</span>
+          <span class="slot-title" id="slotATitle">Your track</span>
+          <span class="slot-file" id="slotAFile">Drop or choose an audio file</span>
+        </label>
+        <label class="slot" id="slotB" data-slot="b">
+          <input type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aif,.aiff">
+          <span class="slot-step">B</span>
+          <span class="slot-title" id="slotBTitle">Reference</span>
+          <span class="slot-file" id="slotBFile">Drop or choose an audio file</span>
+        </label>
+      </div>
+      <div class="player" id="player">
+        <button class="pl-play" id="plPlay" type="button" aria-label="Play" title="Play / pause (space)" disabled>
+          <svg class="pl-i-play" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1.5v13l11-6.5z" fill="currentColor"/></svg>
+          <svg class="pl-i-pause" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1.5h3.5v13H2zM8.5 1.5H12v13H8.5z" fill="currentColor"/></svg>
+        </button>
+        <div class="tabs pl-src" id="plSrc" role="group" aria-label="Listen to">
+          <button data-src="a" title="Shortcut: 1">Original</button>
+          <button data-src="eq" class="active" title="Shortcut: 2">With EQ</button>
+          <button data-src="b" title="Shortcut: 3">Reference</button>
+        </div>
+        <input type="range" class="pl-seek" id="plSeek" min="0" max="1000" value="0" step="1" aria-label="Position" disabled>
+        <span class="pl-time" id="plTime">0:00 / 0:00</span>
+        <div class="pl-opts">
+          <label class="check" title="Compensate level differences so louder doesn't sound better"><input type="checkbox" id="plMatch" checked> Match loudness</label>
+          <label class="check"><input type="checkbox" id="plLoop" checked> Loop</label>
+          <div class="pl-mon" id="plMonRow" hidden>
+            <span class="muted">Listen</span>
+            <div class="tabs" id="plMon" role="group" aria-label="Listen to">
+              <button data-mon="st" class="active" type="button">Stereo</button>
+              <button data-mon="a" type="button">Mid</button>
+              <button data-mon="b" type="button">Side</button>
+            </div>
+          </div>
+          <button class="ghost" id="plRender" type="button" disabled>Download A + EQ (WAV)</button>
+        </div>
+      </div>
+      <div class="audio-controls">
+        <fieldset>
+          <legend><b>1</b> Shape</legend>
+          <label class="slider" id="amountRow">Amount <input type="range" id="aAmount" min="0" max="100" value="100"><span id="aAmountVal">100%</span></label>
+          <label class="inline">Smoothing
+            <select id="aSmooth"><option value="0.3333">1/3 octave</option><option value="0.1667" selected>1/6 octave</option><option value="0.0833">1/12 octave</option></select>
+          </label>
+          <label class="inline" id="specRow" hidden>Spectra shown
+            <select id="aSpec"><option value="M">Mid</option><option value="S">Side</option></select>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend><b>2</b> Limits</legend>
+          <div class="grid4">
+            <label>Max boost <input type="number" id="aBoost" value="12" min="0" max="30" step="1"></label>
+            <label>Max cut <input type="number" id="aCut" value="12" min="0" max="30" step="1"></label>
+            <label>From Hz <input type="number" id="aLow" value="30" min="20" max="2000" step="1"></label>
+            <label>To Hz <input type="number" id="aHigh" value="16000" min="1000" max="20000" step="100"></label>
+          </div>
+          <label class="check"><input type="checkbox" id="aLevel" checked> Ignore overall level difference</label>
+          <div class="mono-row" id="monoRow" hidden title="Adds a fixed high-pass (24 dB/oct by default) on the Side channel at this frequency">
+            <label class="check"><input type="checkbox" id="aMonoLow"> Keep low end mono below</label>
+            <input type="number" id="aMonoFreq" value="120" min="40" max="500" step="5" aria-label="Mono below (Hz)"><span class="muted">Hz</span>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend><b>3</b> Analyse</legend>
+          <div class="row"><button id="analyseBtn" class="primary" disabled>Analyse &amp; fit</button></div>
+          <p class="muted small" id="audioInfo">Everything runs locally in your browser; files are never uploaded.</p>
+        </fieldset>
+      </div>
+    </div>
+  </section>
+
+  <aside class="right" id="sidePanels">
+    <div class="card filters-card">
+      <div class="card-head">
+        <h2>Filters <span id="countLabel" class="pill">0</span></h2>
+        <button id="fitBtn" class="primary">Fit to target</button>
+      </div>
+      <div class="fit-row">
+        <label class="slider">Number of filters <input type="range" id="count" min="2" max="24" value="5"><span id="countVal">5</span></label>
+        <label>Set all to
+          <select id="setAll">
+            <option value="">—</option>
+          </select>
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table id="ftable">
+          <thead><tr><th></th><th>On</th><th>Type</th><th>Freq (Hz)</th><th>Gain (dB)</th><th>Q</th><th title="Slope">dB/oct</th><th>Channel</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="muted small">“Auto” lets the fitter decide between peak and shelf. Types are respected when fitting a drawn or extracted target.</p>
+    </div>
+
+    <div class="card out-card">
+      <div class="card-head">
+        <div class="tabs" id="outTabs">
+          <button data-out="eq" class="active">EQ settings</button>
+          <button data-out="bq">Biquads</button>
+        </div>
+      </div>
+      <div class="out-opts" id="optsEq">
+        <label>Format
+          <select id="eqFormat">
+            <option value="proq4">FabFilter Pro-Q 4 preset (.ffp)</option>
+            <option value="proq3">FabFilter Pro-Q 3 preset (.ffp)</option>
+            <option value="apo">Equalizer APO / AutoEQ (ParametricEQ.txt)</option>
+            <option value="table">Plain table</option>
+            <option value="csv">CSV</option>
+            <option value="json">JSON</option>
+            <option value="geq">GraphicEQ (Wavelet / APO)</option>
+          </select>
+        </label>
+      </div>
+      <div class="out-opts" id="optsBq" hidden>
+        <label>Format
+          <select id="bqFormat">
+            <option value="norm">Normalized (a0 = 1)</option>
+            <option value="minidsp">miniDSP (a1, a2 negated)</option>
+            <option value="c">C array {b0,b1,b2,a1,a2}</option>
+            <option value="sos">SOS matrix (SciPy)</option>
+          </select>
+        </label>
+        <label>Digits
+          <select id="bqDigits"><option>8</option><option selected>12</option><option>16</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="foldPreamp"> Fold preamp into biquad 1</label>
+      </div>
+      <pre id="output"></pre>
+      <div class="out-actions">
+        <span class="muted small" id="outInfo"></span>
+        <label class="btn ghost file" title="Load the bands of a Pro-Q 3 or Pro-Q 4 preset">Import Pro-Q .ffp<input type="file" accept=".ffp" id="ffpFile"></label>
+        <button id="copyBtn" class="ghost">Copy</button>
+        <button id="dlBtn" class="primary">Download</button>
+      </div>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+<script src="app.js?v=2026112714283"></script>
+</body>
+</html>

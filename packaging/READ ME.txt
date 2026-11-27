@@ -1,0 +1,14 @@
+Parametric EQ Designer — VST3 / AU plugin and standalone app for macOS 11+ (Apple silicon and Intel)
+
+Install: right-click "Install.command" and choose Open (confirm once).
+It copies the plugins to ~/Library/Audio/Plug-Ins and clears the macOS download flag.
+Then rescan plug-ins in your DAW.
+
+The standalone app: right-click "Parametric EQ Designer.app" > Open the first time.
+
+These builds are not notarised by Apple, so macOS asks before opening them the first time.
+
+Browser version, source code and help:
+https://github.com/ruggerobaraccoooo/parametric-eq-designer
+
+Free and open source (AGPL-3.0).

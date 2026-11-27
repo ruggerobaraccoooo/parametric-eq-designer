@@ -1,0 +1,6 @@
+build/
+*.log
+Tools/coeftest/bands.json
+Tools/coeftest/_dsp.js
+.DS_Store
+dist/
