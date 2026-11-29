@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(ParametricEQDesigner VERSION 1.1.0)
+project(ParametricEQDesigner VERSION 1.2.0)
 
 if(APPLE)
     set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "" FORCE)
