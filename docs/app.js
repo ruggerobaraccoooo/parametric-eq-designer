@@ -1986,12 +1986,7 @@ function finishTarget(cd, w, off, amount, cut, boost, range) {
     let nk = valid[0]; for (const v of valid) if (Math.abs(v - k) < Math.abs(nk - k)) nk = v;
     tgt[k] = clamp(w[k] * raw[k] + (1 - w[k]) * raw[nk], -cut, boost);
   }
-  if (range && range.flat) {   // leave everything outside the range alone: ease to 0 dB over half an octave past each edge
-    for (let k = 0; k < K; k++) {
-      const f = GRID[k], x = f < range.low ? Math.log2(range.low / f) / 0.5 : f > range.high ? Math.log2(f / range.high) / 0.5 : 0;
-      tgt[k] *= x >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * x));
-    }
-  }
+  if (range && range.flat) return flattenOutside(smoothArr(tgt, 1), range);
   return smoothArr(tgt, 1);
 }
 function setView(cd) {   // display spectra: +3 dB/oct tilt around 1 kHz, each centred on its mid band
@@ -2028,6 +2023,23 @@ function audioTargets() {
 }
 // kept for tests/back-compat: the single (stereo) target
 function audioTarget() { const t = audioTargets(); return t ? (t.ST || Object.values(t)[0]) : null; }
+
+// Leave everything outside the match range alone: the target eases out over the last 1/6 octave inside each edge
+// and is 0 dB from the edge on, so e.g. 200 Hz – 16 kHz means no EQ below 200 Hz or above 16 kHz.
+function flattenOutside(tgt, range) {
+  const w = Math.min(1 / 6, Math.log2(range.high / range.low) / 4);   // narrow ranges: a quarter of the range at each side
+  const out = Float64Array.from(tgt), lo1 = range.low * Math.pow(2, w), hi0 = range.high / Math.pow(2, w);
+  for (let k = 0; k < K; k++) {
+    const f = GRID[k];
+    let g = 1;
+    if (f <= range.low || f >= range.high) g = 0;
+    else if (f < lo1) g = 0.5 * (1 - Math.cos(Math.PI * Math.log2(f / range.low) / w));
+    else if (f > hi0) g = 0.5 * (1 - Math.cos(Math.PI * Math.log2(range.high / f) / w));
+    out[k] *= g;
+  }
+  return out;
+}
+const LMIN_HZ = Math.exp(LMIN), LMAX_HZ = Math.exp(LMAX);
 
 // Audio mode: dim the frequencies outside the match range, with the edges marked
 function drawMatchRange(P) {
