@@ -1934,7 +1934,7 @@ function audioSettings() {
 
 // the frequency range that is matched; outside it the EQ eases back to 0 dB ("flat") or carries the edge value on
 function matchRange() {
-  let low = clamp(+$('#aLow').value || 30, 20, 19000), high = clamp(+$('#aHigh').value || 16000, 25, 20000);
+  let low = clamp(+$('#aLow').value || 20, 20, 19000), high = clamp(+$('#aHigh').value || 20000, 25, 20000);
   if (high < low * 1.5) high = Math.min(20000, low * 1.5);   // at least ~half an octave
   return { low, high, flat: $('#aOutside').value !== 'edge' };
 }
@@ -2032,9 +2032,11 @@ function flattenOutside(tgt, range) {
   for (let k = 0; k < K; k++) {
     const f = GRID[k];
     let g = 1;
-    if (f <= range.low || f >= range.high) g = 0;
-    else if (f < lo1) g = 0.5 * (1 - Math.cos(Math.PI * Math.log2(f / range.low) / w));
-    else if (f > hi0) g = 0.5 * (1 - Math.cos(Math.PI * Math.log2(range.high / f) / w));
+    // an edge at the end of the spectrum (20 Hz / 20 kHz) has nothing beyond it to protect: no fade there
+    const fadeLo = range.low > LMIN_HZ * 1.15, fadeHi = range.high < LMAX_HZ / 1.15;
+    if ((fadeLo && f <= range.low) || (fadeHi && f >= range.high)) g = 0;
+    else if (fadeLo && f < lo1) g = 0.5 * (1 - Math.cos(Math.PI * Math.log2(f / range.low) / w));
+    else if (fadeHi && f > hi0) g = 0.5 * (1 - Math.cos(Math.PI * Math.log2(range.high / f) / w));
     out[k] *= g;
   }
   return out;

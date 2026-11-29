@@ -111,6 +111,7 @@ try {
   await shot('audio-match.png', { url: 'http://127.0.0.1:8111/index.html', width: 1440, height: 900, clipTo: '.audio-controls', setup: `
     setMode('audio'); ${AUDIO}
     document.querySelector('#audioBasis button[data-basis="MS"]').click();
+    document.getElementById('aLow').value = 60; document.getElementById('aHigh').value = 20000;
     await EQ.loadAudio('a', A); await EQ.loadAudio('b', B);
     while (EQ.AUD.busy) await new Promise((r) => setTimeout(r, 200));
     document.getElementById('slotAFile').textContent = 'Your mix.wav · 0:08 · stereo';

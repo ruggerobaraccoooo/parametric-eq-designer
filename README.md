@@ -34,7 +34,8 @@ Free and open source (AGPL-3.0). Everything runs locally: nothing is uploaded.
 - **Classic**: add, drag and edit bands on the graph.
 - **Draw**: draw a target curve; it is fitted with 2–24 filters.
 - **Image**: drop a screenshot or photo of an EQ curve; it is traced and fitted.
-- **Audio**: match your track to a reference, or recover the EQ between a before/after pair; on Stereo, Mid/Side or Left/Right.
+- **Audio**: match your track to a reference, or recover the EQ between a before/after pair; on Stereo, Mid/Side or Left/Right,
+  over the whole spectrum or only a frequency range you choose (e.g. 200 Hz – 10 kHz, with no EQ outside it).
 - Filter shapes: peak, low/high shelf, low/high cut, notch, band pass, each with slopes from 12 to 96 dB/oct and its own
   channel (Stereo, Left, Right, Mid, Side).
 - Output: FabFilter Pro-Q 3 / Pro-Q 4 presets, Equalizer APO, CSV/JSON, GraphicEQ, and biquad coefficients
