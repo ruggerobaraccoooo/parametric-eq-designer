@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@200;300;400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2026112714283">
+<link rel="stylesheet" href="style.css?v=202611291421">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true">
@@ -210,8 +210,17 @@
           <div class="grid4">
             <label>Max boost <input type="number" id="aBoost" value="12" min="0" max="30" step="1"></label>
             <label>Max cut <input type="number" id="aCut" value="12" min="0" max="30" step="1"></label>
-            <label>From Hz <input type="number" id="aLow" value="30" min="20" max="2000" step="1"></label>
-            <label>To Hz <input type="number" id="aHigh" value="16000" min="1000" max="20000" step="100"></label>
+          </div>
+          <div class="match-range" title="Only these frequencies are compared and matched (shaded outside on the graph)">
+            <span class="mr-title">Match range</span>
+            <label>From <input type="number" id="aLow" value="30" min="20" max="19000" step="10" aria-label="Match from (Hz)"></label>
+            <label>to <input type="number" id="aHigh" value="16000" min="25" max="20000" step="100" aria-label="Match to (Hz)"> <span class="muted">Hz</span></label>
+            <label class="mr-out">Outside
+              <select id="aOutside" aria-label="Outside the match range">
+                <option value="flat" selected>Leave flat</option>
+                <option value="edge">Continue the edge</option>
+              </select>
+            </label>
           </div>
           <label class="check"><input type="checkbox" id="aLevel" checked> Ignore overall level difference</label>
           <div class="mono-row" id="monoRow" hidden title="Adds a fixed high-pass (24 dB/oct by default) on the Side channel at this frequency">
@@ -296,6 +305,6 @@
   </aside>
 </main>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=2026112714283"></script>
+<script src="app.js?v=202611291421"></script>
 </body>
 </html>

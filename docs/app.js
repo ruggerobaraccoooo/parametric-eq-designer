@@ -666,6 +666,7 @@ function draw() {
   }
 
   // measured spectra (audio mode)
+  if (S.mode === 'audio' && (AUD.view || AUD.slots.a)) drawMatchRange(P);
   if (S.mode === 'audio' && AUD.view) drawSpectra(P);
 
   // target
@@ -1926,9 +1927,16 @@ function audioSettings() {
   return {
     amount: +$('#aAmount').value / 100, width: +$('#aSmooth').value,
     boost: Math.max(0, +$('#aBoost').value || 0), cut: Math.max(0, +$('#aCut').value || 0),
-    low: clamp(+$('#aLow').value || 30, 20, 20000), high: clamp(+$('#aHigh').value || 16000, 20, 20000),
+    ...matchRange(),
     level: $('#aLevel').checked,
   };
+}
+
+// the frequency range that is matched; outside it the EQ eases back to 0 dB ("flat") or carries the edge value on
+function matchRange() {
+  let low = clamp(+$('#aLow').value || 30, 20, 19000), high = clamp(+$('#aHigh').value || 16000, 25, 20000);
+  if (high < low * 1.5) high = Math.min(20000, low * 1.5);   // at least ~half an octave
+  return { low, high, flat: $('#aOutside').value !== 'edge' };
 }
 
 // smoothed spectra + raw difference for one curve
@@ -1961,14 +1969,15 @@ function curveWeights(cd, st, lowCut) {
   }
   return w;
 }
-// weighted mean difference over 100 Hz – 8 kHz (the overall level difference)
+// weighted mean difference over 100 Hz – 8 kHz (the overall level difference); a range outside that window uses the whole range
 function levelOffset(cd, w) {
   let s = 0, n = 0;
   for (let k = 0; k < K; k++) if (GRID[k] >= 100 && GRID[k] <= 8000 && w[k] > 0.5) { s += cd.diff[k]; n++; }
+  if (!n) for (let k = 0; k < K; k++) if (w[k] > 0.5) { s += cd.diff[k]; n++; }
   return n ? s / n : 0;
 }
 // outside the range / in empty bands, hold the nearest trusted value instead of forcing 0 dB
-function finishTarget(cd, w, off, amount, cut, boost) {
+function finishTarget(cd, w, off, amount, cut, boost, range) {
   const raw = cd.diff.map((v) => (v - off) * amount);
   const valid = []; for (let k = 0; k < K; k++) if (w[k] >= 0.5) valid.push(k);
   if (!valid.length) return null;
@@ -1976,6 +1985,12 @@ function finishTarget(cd, w, off, amount, cut, boost) {
   for (let k = 0; k < K; k++) {
     let nk = valid[0]; for (const v of valid) if (Math.abs(v - k) < Math.abs(nk - k)) nk = v;
     tgt[k] = clamp(w[k] * raw[k] + (1 - w[k]) * raw[nk], -cut, boost);
+  }
+  if (range && range.flat) {   // leave everything outside the range alone: ease to 0 dB over half an octave past each edge
+    for (let k = 0; k < K; k++) {
+      const f = GRID[k], x = f < range.low ? Math.log2(range.low / f) / 0.5 : f > range.high ? Math.log2(f / range.high) / 0.5 : 0;
+      tgt[k] *= x >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * x));
+    }
   }
   return smoothArr(tgt, 1);
 }
@@ -2003,7 +2018,7 @@ function audioTargets() {
   if (st.level) off = AUD.basis === 'MS' ? levelOffset(cds.M, ws.M) : AUD.basis === 'LR' ? (levelOffset(cds.L, ws.L) + levelOffset(cds.R, ws.R)) / 2 : levelOffset(cds.ST, ws.ST);
   const out = {};
   for (const ch of chs) {
-    const t = finishTarget(cds[ch], ws[ch], off, st.amount, st.cut, ch === 'S' ? Math.min(st.boost, SIDE_MAX_BOOST) : st.boost);
+    const t = finishTarget(cds[ch], ws[ch], off, st.amount, st.cut, ch === 'S' ? Math.min(st.boost, SIDE_MAX_BOOST) : st.boost, st);
     if (!t) return null;
     out[ch] = t;
   }
@@ -2013,6 +2028,18 @@ function audioTargets() {
 }
 // kept for tests/back-compat: the single (stereo) target
 function audioTarget() { const t = audioTargets(); return t ? (t.ST || Object.values(t)[0]) : null; }
+
+// Audio mode: dim the frequencies outside the match range, with the edges marked
+function drawMatchRange(P) {
+  const r = matchRange(), x0 = PAD.l, x1 = GW - PAD.r, xl = clamp(fx(r.low), x0, x1), xh = clamp(fx(r.high), x0, x1), top = PAD.t, h = GH - PAD.t - PAD.b;
+  ctx.save();
+  ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? 'rgba(0,0,0,0.38)' : 'rgba(255,255,255,0.55)';
+  if (xl > x0) ctx.fillRect(x0, top, xl - x0, h);
+  if (xh < x1) ctx.fillRect(xh, top, x1 - xh, h);
+  ctx.strokeStyle = P.label; ctx.globalAlpha = 0.5; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+  for (const x of [xl, xh]) if (x > x0 && x < x1) { ctx.beginPath(); ctx.moveTo(x + 0.5, top); ctx.lineTo(x + 0.5, top + h); ctx.stroke(); }
+  ctx.restore();
+}
 
 function drawSpectra(P) {
   const draw1 = (arr, color) => {
@@ -2202,7 +2229,7 @@ $('#audioBasis').addEventListener('click', (e) => {
   if (AUD.slots.a && AUD.slots.b) analyseAudio();
 });
 let audioDeb;
-['#aAmount', '#aSmooth', '#aBoost', '#aCut', '#aLow', '#aHigh', '#aLevel', '#aSpec', '#aMonoLow', '#aMonoFreq'].forEach((s) => $(s).addEventListener('input', () => {
+['#aAmount', '#aSmooth', '#aBoost', '#aCut', '#aLow', '#aHigh', '#aOutside', '#aLevel', '#aSpec', '#aMonoLow', '#aMonoFreq'].forEach((s) => $(s).addEventListener('input', () => {
   $('#aAmountVal').textContent = $('#aAmount').value + '%';
   if (!AUD.specs) return;
   clearTimeout(audioDeb);
